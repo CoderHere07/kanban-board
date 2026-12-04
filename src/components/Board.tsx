@@ -1,27 +1,30 @@
-import { AnimatePresence } from "framer-motion";
-import { useTasks } from "../hooks/useTasks.ts";
-import { COLUMNS } from "../types.ts";
-import { TaskCard } from "./TaskCard.tsx";
+import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { useMoveTask, useTasks } from "../hooks/useTasks.ts";
+import { COLUMNS, type Status } from "../types.ts";
+import { Column } from "./Column.tsx";
 
 export function Board() {
   const { data: tasks = [], isPending, isError } = useTasks();
+  const move = useMoveTask();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   if (isPending) return <p>Loading...</p>;
-  if (isError) return <p role="alert">Tasks loading failed</p>;
+  if (isError) return <p role="alert">Tasks load fail</p>;
+
+  function onDragEnd({ active, over }: DragEndEvent) {
+    if (!over) return;
+    const status = over.id as Status;
+    const task = tasks.find((t) => t.id === active.id);
+    if (task && task.status !== status) move.mutate({ id: task.id, status });
+  }
 
   return (
-    <div className="board">
-      {COLUMNS.map((col) => {
-        const items = tasks.filter((t) => t.status === col.id);
-        return (
-          <section key={col.id} className="column">
-            <h2>{col.title} ({items.length})</h2>
-            <AnimatePresence initial={false}>
-              {items.map((t) => <TaskCard key={t.id} task={t} />)}
-            </AnimatePresence>
-          </section>
-        );
-      })}
-    </div>
+    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      <div className="board">
+        {COLUMNS.map((c) => (
+          <Column key={c.id} id={c.id} title={c.title} tasks={tasks.filter((t) => t.status === c.id)} />
+        ))}
+      </div>
+    </DndContext>
   );
 }
