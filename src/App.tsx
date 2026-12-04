@@ -1,4 +1,5 @@
 import { OnlineStatus } from "./components/OnlineStatus.tsx";
+import { AddTaskForm } from "./components/AddTaskForm.tsx";
 
 export default function App() {
   return (
@@ -7,6 +8,7 @@ export default function App() {
         <h1>Kanban Board</h1>
         <OnlineStatus />
       </header>
+      <AddTaskForm />
     </div>
   );
 }
